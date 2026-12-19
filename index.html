@@ -310,7 +310,7 @@
       box-shadow: 0 6px 22px rgba(220, 38, 38, 0.52), inset 0 2px 8px rgba(255,255,255,0.4);
       cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      touch-action: manipulation;
+      touch-action: none;
       transition: filter 0.15s;
     }
     #fire-btn.firing-pulse {
@@ -8445,7 +8445,26 @@
     });
 
     // Fire button
-    document.getElementById('fire-btn').addEventListener('pointerdown', e => { e.preventDefault(); fireShell(); });
+    const _fireBtnEl = document.getElementById('fire-btn');
+    _fireBtnEl.addEventListener('pointerdown', e => { e.preventDefault(); fireShell(); });
+    _fireBtnEl.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    _fireBtnEl.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    _fireBtnEl.addEventListener('dblclick', e => { e.preventDefault(); });
+    // Block iOS Safari double-tap & pinch zoom during gameplay
+    let _lastGameTouchEnd = 0;
+    document.addEventListener('gesturestart', e => { e.preventDefault(); }, { passive: false });
+    document.addEventListener('gesturechange', e => { e.preventDefault(); }, { passive: false });
+    document.addEventListener('gestureend', e => { e.preventDefault(); }, { passive: false });
+    document.addEventListener('dblclick', e => { e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchend', e => {
+      const target = e.target;
+      const inBattleControl = target && target.closest && target.closest('#fire-btn, #joystick-zone, #game-canvas, #hud, #minitank-popup');
+      const nowT = Date.now();
+      if (inBattleControl && nowT - _lastGameTouchEnd <= 350 && e.cancelable) {
+        e.preventDefault();
+      }
+      _lastGameTouchEnd = nowT;
+    }, { passive: false });
 
     // Smooth virtual movement joystick (left)
     const movePad = document.getElementById('move-pad');
